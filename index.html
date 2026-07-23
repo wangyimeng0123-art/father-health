@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="家庭健康管理：每日任务、血压心率血糖、用药、饮水、食谱与症状记录。" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>爸爸健康</title>
+  <style>
+    :root{
+      --bg:#f4f7f8;--card:#fff;--text:#172033;--muted:#667085;--brand:#0f766e;
+      --brand2:#115e59;--soft:#e7f8f5;--line:#dce6e8;--danger:#b42318;--warn:#b54708;
+      --shadow:0 8px 28px rgba(15,23,42,.08)
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+    header{position:sticky;top:0;z-index:20;background:rgba(244,247,248,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+    .bar{max-width:1080px;margin:auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .brand{display:flex;gap:10px;align-items:center}.brand img{width:42px;height:42px}.brand h1{font-size:1.25rem;margin:0}.brand small{color:var(--muted)}
+    .install{display:none}
+    main{max-width:1080px;margin:auto;padding:14px 14px 90px}
+    .hero{background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+    .hero h2{margin:0 0 6px;font-size:1.65rem}.hero p{margin:0;opacity:.9}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px;box-shadow:var(--shadow)}
+    .card h3{margin:0 0 12px;color:var(--brand2)}
+    .task{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+    .task:last-child{border-bottom:0}.task input{width:21px;height:21px;margin-top:2px}
+    .metric{background:var(--soft);padding:14px;border-radius:14px}.metric b{font-size:1.35rem;color:var(--brand2);display:block}
+    label{display:block;font-weight:650;margin:9px 0 5px}
+    input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    button{border:0;border-radius:11px;padding:11px 14px;font-weight:750;cursor:pointer}
+    .primary{background:var(--brand);color:#fff}.secondary{background:#eef2f6;color:#334155}.dangerBtn{background:#fee4e2;color:var(--danger)}
+    .row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+    .tabs button{background:transparent;color:#64748b;border-radius:0;padding:10px 4px;font-size:.82rem}.tabs button.active{color:var(--brand);font-weight:800}
+    .view{display:none}.view.active{display:block}
+    .progress{height:12px;background:#dbe7e7;border-radius:999px;overflow:hidden}.progress span{display:block;height:100%;background:#5eead4;width:0}
+    .pill{display:inline-block;padding:4px 9px;border-radius:999px;background:var(--soft);color:var(--brand2);font-size:.88rem;margin:3px}
+    .alert{border-left:5px solid var(--warn);background:#fff7ed;color:#7c2d12;padding:12px;border-radius:10px}
+    .emergency{border-left:5px solid var(--danger);background:#fff1f0;color:#7a271a;padding:14px;border-radius:12px}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+    .scroll{overflow:auto}.muted{color:var(--muted);font-size:.9rem}
+    canvas{width:100%;height:220px;border-radius:12px;background:#fbfcfd}
+    details{border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}summary{padding:12px;background:#f8fafc;font-weight:800;cursor:pointer}.inside{padding:12px}
+    .meal{padding:7px 0;border-bottom:1px dashed var(--line)}.meal:last-child{border:0}
+    @media(max-width:650px){.row,.row3{grid-template-columns:1fr}.bar{align-items:flex-start}.hero{padding:18px}.card{padding:14px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><img src="icon.svg" alt=""><div><h1>爸爸健康</h1><small>家庭健康管理 PWA</small></div></div>
+    <button id="installBtn" class="primary install">安装到桌面</button>
+  </div>
+</header>
+
+<main>
+<section id="home" class="view active">
+  <div class="hero">
+    <h2 id="todayTitle">今天</h2>
+    <p>完成每日测量、用药和观察。数据只保存在当前设备浏览器中。</p>
+  </div>
+
+  <div class="card">
+    <h3>今日完成度</h3>
+    <div class="progress"><span id="progressBar"></span></div>
+    <p><b id="progressText">0%</b>　<span class="muted">请逐项打卡</span></p>
+    <div id="taskList"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3>当前泼尼松计划</h3><div class="metric"><span id="steroidStage">请核对医生方案</span><b id="steroidDose">— mg</b><span id="steroidNext" class="muted"></span></div></div>
+    <div class="card"><h3>今日建议</h3><div id="todayMeal" class="metric"></div></div>
+  </div>
+
+  <div class="card emergency">
+    <h3 style="color:inherit">紧急警示</h3>
+    大量便血或黑便、持续胸痛、晕厥、明显气短、冷汗或血压显著下降时，立即呼叫当地急救服务或去急诊。不要自行停抗血小板药，也不要突然停泼尼松。
+  </div>
+</section>
+
+<section id="records" class="view">
+  <div class="card">
+    <h3>新增健康记录</h3>
+    <div class="row3">
+      <div><label>日期</label><input id="recDate" type="date"></div>
+      <div><label>时段</label><select id="recTime"><option>早晨</option><option>午餐前</option><option>午餐后2小时</option><option>晚餐前</option><option>晚餐后2小时</option><option>睡前</option></select></div>
+      <div><label>体重 kg</label><input id="weight" type="number" step="0.1"></div>
+    </div>
+    <div class="row3">
+      <div><label>收缩压 mmHg</label><input id="sys" type="number"></div>
+      <div><label>舒张压 mmHg</label><input id="dia" type="number"></div>
+      <div><label>心率 次/分</label><input id="hr" type="number"></div>
+    </div>
+    <div class="row">
+      <div><label>血糖 mmol/L</label><input id="glucose" type="number" step="0.1"></div>
+      <div><label>血红蛋白 g/L</label><input id="hb" type="number"></div>
+    </div>
+    <label>备注</label><textarea id="notes" placeholder="胸痛、气短、头晕、便血、黑便、药物变化等"></textarea>
+    <button class="primary" onclick="saveRecord()">保存记录</button>
+  </div>
+
+  <div class="card">
+    <h3>最近记录</h3>
+    <div class="scroll"><table><thead><tr><th>日期</th><th>时段</th><th>血压</th><th>心率</th><th>血糖</th><th>体重</th><th>Hb</th><th></th></tr></thead><tbody id="recordRows"></tbody></table></div>
+  </div>
+</section>
+
+<section id="trends" class="view">
+  <div class="card"><h3>血压趋势</h3><canvas id="bpChart" width="900" height="300"></canvas></div>
+  <div class="card"><h3>心率趋势</h3><canvas id="hrChart" width="900" height="300"></canvas></div>
+  <div class="card"><h3>血糖趋势</h3><canvas id="gluChart" width="900" height="300"></canvas></div>
+  <div class="card"><h3>体重趋势</h3><canvas id="weightChart" width="900" height="300"></canvas></div>
+</section>
+
+<section id="care" class="view">
+  <div class="card">
+    <h3>用药清单</h3>
+    <p class="alert"><b>请先按最新处方修改：</b>抗血小板药、降压药、他汀、泼尼松、钙剂和骨化三醇的剂量及时间必须以主管医生为准。</p>
+    <div id="medList"></div>
+    <button class="secondary" onclick="addMedication()">新增药物</button>
+  </div>
+
+  <div class="card">
+    <h3>饮水打卡</h3>
+    <div class="metric"><span>今日累计</span><b><span id="waterTotal">0</span> mL</b><span>目标 <input id="waterGoal" type="number" value="1800" style="width:100px;display:inline-block"> mL</span></div>
+    <p><button class="primary" onclick="addWater(200)">+200 mL</button> <button class="secondary" onclick="addWater(100)">+100 mL</button> <button class="dangerBtn" onclick="resetWater()">清零</button></p>
+    <p class="muted">心衰、肾功能不全、水肿或医生限制饮水时，不可套用1800 mL。</p>
+  </div>
+
+  <div class="card">
+    <h3>症状与便血记录</h3>
+    <div class="row">
+      <div><label>日期时间</label><input id="symDate" type="datetime-local"></div>
+      <div><label>类型</label><select id="symType"><option>无异常</option><option>鲜红便血</option><option>暗红便血</option><option>黑便</option><option>胸痛</option><option>气短</option><option>头晕/晕厥</option><option>其他</option></select></div>
+    </div>
+    <label>情况描述</label><textarea id="symNote" placeholder="次数、量、是否有血块、持续时间、同时的血压和心率"></textarea>
+    <button class="primary" onclick="saveSymptom()">保存症状记录</button>
+    <div id="symptomList"></div>
+  </div>
+</section>
+
+<section id="guide" class="view">
+  <div class="card">
+    <h3>七天食谱</h3>
+    <p class="muted">以下为少盐、少油、控制糖分的家常示例。消化道出血活动期或准备内镜时，以医院饮食指示为准。</p>
+    <div id="mealPlan"></div>
+  </div>
+
+  <div class="card">
+    <h3>测量方法</h3>
+    <details open><summary>血压和心率</summary><div class="inside">测量前30分钟避免运动、咖啡和吸烟；排尿后坐位休息5分钟，背部有支撑、双脚落地，手臂与心脏同高。首次或数值异常可间隔1分钟再测一次。</div></details>
+    <details><summary>血糖</summary><div class="inside">洗净并彻底擦干双手。长期大剂量泼尼松可能使下午或晚间血糖更明显升高，因此除空腹外，可按医生要求记录午餐或晚餐后2小时血糖。</div></details>
+    <details><summary>体重</summary><div class="inside">每天早晨排尿后、早餐前、穿相近衣物测量。短期快速增加并伴水肿或气短时联系医生。</div></details>
+  </div>
+
+  <div class="card">
+    <h3>备份与导出</h3>
+    <p>数据默认只存在这台设备。建议定期导出备份，换手机或清除浏览器数据前尤其重要。</p>
+    <button class="primary" onclick="exportData()">导出数据</button>
+    <label style="margin-top:12px">导入备份</label><input id="importFile" type="file" accept=".json" onchange="importData(event)">
+    <p><button class="secondary" onclick="window.print()">打印当前页面 / 保存为 PDF</button></p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button class="active" data-view="home">首页</button>
+  <button data-view="records">记录</button>
+  <button data-view="trends">趋势</button>
+  <button data-view="care">照护</button>
+  <button data-view="guide">指南</button>
+</nav>
+
+<script>
+const KEY='fatherHealthPWA_v2';
+const defaultState={
+  tasks:{},records:[],symptoms:[],water:{date:'',amount:0,goal:1800},
+  medications:[
+    {name:'泼尼松',time:'早餐中或早餐后',note:'严格按医生减量方案，不可骤停'},
+    {name:'抗血小板药',time:'按处方固定时间',note:'不可自行停药'},
+    {name:'钙剂 / 骨化三醇',time:'按处方',note:'不要自行增加剂量'},
+    {name:'他汀及其他心血管药',time:'按处方',note:'保持每天固定时间'}
+  ]
+};
+let state=load();
+const taskNames=['晨间血压和心率','空腹或医生指定时段血糖','按时服用全部药物','完成饮水目标','记录有无胸痛/气短/便血/黑便','身体稳定时轻松活动'];
+const mealDays=[
+['星期一','燕麦牛奶粥＋水煮蛋＋苹果','清蒸鲈鱼＋西兰花胡萝卜＋杂粮饭','番茄豆腐瘦肉汤＋南瓜＋米饭','无糖酸奶'],
+['星期二','小米粥＋蒸蛋羹＋全麦面包','去皮鸡腿炖冬瓜＋小白菜＋米饭','鳕鱼豆腐煲＋菠菜＋山药','梨或低脂奶'],
+['星期三','无糖豆浆＋少油鸡蛋蔬菜饼','虾仁蒸豆腐＋番茄菜花＋杂粮饭','香菇鸡胸肉粥＋青菜','原味坚果约10克'],
+['星期四','南瓜燕麦粥＋低脂奶＋鸡蛋','清炖牛腱小份＋胡萝卜芹菜＋米饭','豆腐蒸肉末＋冬瓜汤＋小米饭','猕猴桃或熟苹果'],
+['星期五','全麦馒头半个＋番茄蛋汤＋酸奶','蒸三文鱼小份＋芦笋＋杂粮饭','鸡丝软面＋青菜＋豆腐','苹果'],
+['星期六','山药小米粥＋蒸蛋＋梨','番茄炖鸡胸＋蒸茄子＋米饭','鲈鱼粥＋菠菜胡萝卜','低脂奶'],
+['星期日','燕麦鸡蛋羹＋全麦面包＋莓果','豆腐炖瘦肉＋杂蔬＋杂粮饭','冬瓜虾仁汤＋南瓜＋米饭','无糖酸奶']
+];
+const steroidSchedule=[
+['2026-07-09','2026-07-09',70],['2026-07-10','2026-07-23',65],['2026-07-24','2026-08-06',60],
+['2026-08-07','2026-08-19',50],['2026-08-20','2026-09-02',40],['2026-09-03','2026-09-16',30],
+['2026-09-17','2026-09-30',25],['2026-10-01','2026-10-14',15],['2026-10-15','2027-06-10',10]
+];
+
+function load(){try{return Object.assign({},defaultState,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return structuredClone(defaultState)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function isoToday(){return new Date().toISOString().slice(0,10)}
+function fmtDate(d){return new Date(d+'T00:00:00').toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}
+
+function renderHome(){
+  const day=isoToday(); document.getElementById('todayTitle').textContent=fmtDate(day);
+  if(!state.tasks[day]) state.tasks[day]={};
+  const box=document.getElementById('taskList'); box.innerHTML='';
+  taskNames.forEach((t,i)=>{
+    const el=document.createElement('label');el.className='task';
+    el.innerHTML=`<input type="checkbox" ${state.tasks[day][i]?'checked':''}><span>${t}</span>`;
+    el.querySelector('input').onchange=e=>{state.tasks[day][i]=e.target.checked;save();updateProgress()};
+    box.appendChild(el);
+  }); updateProgress();
+  const dow=(new Date().getDay()+6)%7; const m=mealDays[dow];
+  document.getElementById('todayMeal').innerHTML=`<b>${m[0]}</b><br>早：${m[1]}<br>午：${m[2]}<br>晚：${m[3]}`;
+  renderSteroid();
+}
+function updateProgress(){
+  const t=state.tasks[isoToday()]||{};const done=taskNames.filter((_,i)=>t[i]).length;const p=Math.round(done/taskNames.length*100);
+  document.getElementById('progressBar').style.width=p+'%';document.getElementById('progressText').textContent=p+'%';
+}
+function renderSteroid(){
+  const now=isoToday();let current=null,next=null;
+  for(let i=0;i<steroidSchedule.length;i++){const s=steroidSchedule[i];if(now>=s[0]&&now<=s[1]){current=s;next=steroidSchedule[i+1];break}}
+  if(current){document.getElementById('steroidStage').textContent=`${current[0]} 至 ${current[1]}`;document.getElementById('steroidDose').textContent=current[2]+' mg';document.getElementById('steroidNext').textContent=next?`下一阶段：${next[0]}，${next[2]} mg`:'当前表中最后阶段'}
+  else{document.getElementById('steroidStage').textContent='日期不在预设计划内，请核对医生最新方案';document.getElementById('steroidDose').textContent='—'}
+}
+function saveRecord(){
+  const r={id:Date.now(),date:recDate.value||isoToday(),time:recTime.value,sys:+sys.value||null,dia:+dia.value||null,hr:+hr.value||null,glucose:+glucose.value||null,weight:+weight.value||null,hb:+hb.value||null,notes:notes.value};
+  state.records.push(r);save();renderRecords();renderCharts();alert('已保存');
+}
+function renderRecords(){
+  recDate.value=recDate.value||isoToday();
+  const rows=document.getElementById('recordRows');rows.innerHTML='';
+  [...state.records].sort((a,b)=>(b.date+a.id)-(a.date+b.id)).slice(0,50).forEach(r=>{
+    const tr=document.createElement('tr');tr.innerHTML=`<td>${r.date}</td><td>${r.time}</td><td>${r.sys&&r.dia?r.sys+'/'+r.dia:'—'}</td><td>${r.hr||'—'}</td><td>${r.glucose||'—'}</td><td>${r.weight||'—'}</td><td>${r.hb||'—'}</td><td><button class="dangerBtn" onclick="delRecord(${r.id})">删</button></td>`;rows.appendChild(tr)
+  });
+}
+function delRecord(id){if(confirm('删除这条记录？')){state.records=state.records.filter(x=>x.id!==id);save();renderRecords();renderCharts()}}
+function drawChart(id, series, label){
+  const c=document.getElementById(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  const data=series.filter(x=>x.v!=null).slice(-30);ctx.font='20px sans-serif';ctx.fillStyle='#64748b';
+  if(data.length<2){ctx.fillText('至少需要2条记录',30,55);return}
+  const vals=data.map(x=>x.v),min=Math.min(...vals),max=Math.max(...vals),pad=Math.max((max-min)*.2,1);
+  const lo=min-pad,hi=max+pad;ctx.strokeStyle='#dce6e8';ctx.lineWidth=1;
+  for(let i=1;i<5;i++){let y=30+i*50;ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(870,y);ctx.stroke()}
+  ctx.strokeStyle='#0f766e';ctx.lineWidth=4;ctx.beginPath();
+  data.forEach((x,i)=>{let px=60+i*(800/(data.length-1)),py=250-(x.v-lo)/(hi-lo)*200;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();
+  ctx.fillStyle='#172033';ctx.font='18px sans-serif';ctx.fillText(`${label}: ${data[data.length-1].v}`,60,24);
+}
+function renderCharts(){
+  const rs=[...state.records].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  drawChart('bpChart',rs.map(r=>({v:r.sys})),'最新收缩压');
+  drawChart('hrChart',rs.map(r=>({v:r.hr})),'最新心率');
+  drawChart('gluChart',rs.map(r=>({v:r.glucose})),'最新血糖');
+  drawChart('weightChart',rs.map(r=>({v:r.weight})),'最新体重');
+}
+function renderMeds(){
+  const box=document.getElementById('medList');box.innerHTML='';
+  state.medications.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='task';d.innerHTML=`<div style="flex:1"><b>${m.name}</b><br><span class="muted">${m.time} · ${m.note}</span></div><button class="dangerBtn" onclick="delMed(${i})">删除</button>`;box.appendChild(d)
+  })
+}
+function addMedication(){
+  const name=prompt('药物名称');if(!name)return;const time=prompt('服用时间','按处方');const note=prompt('备注','以医生最新处方为准');
+  state.medications.push({name,time,note});save();renderMeds()
+}
+function delMed(i){if(confirm('删除此药物？')){state.medications.splice(i,1);save();renderMeds()}}
+function ensureWater(){if(state.water.date!==isoToday()){state.water={date:isoToday(),amount:0,goal:state.water.goal||1800};save()}}
+function renderWater(){ensureWater();waterTotal.textContent=state.water.amount;waterGoal.value=state.water.goal||1800}
+function addWater(n){ensureWater();state.water.amount+=n;state.water.goal=+waterGoal.value||1800;save();renderWater()}
+function resetWater(){state.water.amount=0;save();renderWater()}
+waterGoal.onchange=()=>{state.water.goal=+waterGoal.value||1800;save()}
+function saveSymptom(){
+  const s={id:Date.now(),date:symDate.value||new Date().toISOString().slice(0,16),type:symType.value,note:symNote.value};
+  state.symptoms.push(s);save();renderSymptoms();symNote.value='';alert('已保存')
+}
+function renderSymptoms(){
+  if(!symDate.value)symDate.value=new Date().toISOString().slice(0,16);
+  symptomList.innerHTML='';
+  [...state.symptoms].reverse().slice(0,20).forEach(s=>{const d=document.createElement('div');d.className='task';d.innerHTML=`<div style="flex:1"><b>${s.type}</b><br><span class="muted">${s.date}　${s.note||''}</span></div><button class="dangerBtn" onclick="delSym(${s.id})">删除</button>`;symptomList.appendChild(d)})
+}
+function delSym(id){state.symptoms=state.symptoms.filter(x=>x.id!==id);save();renderSymptoms()}
+function renderMeals(){
+  mealPlan.innerHTML='';mealDays.forEach((m,i)=>{const d=document.createElement('details');if(i===0)d.open=true;d.innerHTML=`<summary>${m[0]}</summary><div class="inside"><div class="meal"><b>早餐：</b>${m[1]}</div><div class="meal"><b>午餐：</b>${m[2]}</div><div class="meal"><b>晚餐：</b>${m[3]}</div><div class="meal"><b>加餐：</b>${m[4]}</div></div>`;mealPlan.appendChild(d)})
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='爸爸健康备份_'+isoToday()+'.json';a.click();URL.revokeObjectURL(a.href)
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{state=JSON.parse(reader.result);save();init();alert('导入成功')}catch(err){alert('文件格式不正确')}};reader.readAsText(f)
+}
+document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(btn.dataset.view).classList.add('active');
+  if(btn.dataset.view==='trends')setTimeout(renderCharts,60);scrollTo(0,0)
+});
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='block'});
+installBtn.onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none'}};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+
+function init(){renderHome();renderRecords();renderCharts();renderMeds();renderWater();renderSymptoms();renderMeals()}
+init();
+</script>
+</body>
+</html>

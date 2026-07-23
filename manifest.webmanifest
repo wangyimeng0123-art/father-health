@@ -1,0 +1,17 @@
+{
+  "name": "爸爸健康",
+  "short_name": "爸爸健康",
+  "description": "家庭健康管理：每日任务、生命体征、血糖、用药、饮水、食谱和症状记录。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f8",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
